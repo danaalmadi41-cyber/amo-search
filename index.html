@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>العم المتكلم الشات</title>
+    <meta
+      name="description"
+      content="واجهة فيها صورة العم المتحركة مع مايك، وخانة شات، ورد صوتي من العم."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa+Ink:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <main class="avatar-app">
+      <section class="avatar-card" id="avatarCard">
+        <p class="eyebrow">العم المتكلم</p>
+        <h1 id="welcomeTitle">أهلاً بك في المجلس</h1>
+        <p class="welcome-text" id="welcomeText">
+          تكلّم معي بالمايك أو اكتب في الشات، وأنا أرد عليك بالصوت.
+        </p>
+
+        <div class="avatar-stage">
+          <div class="avatar-halo"></div>
+          <div class="avatar-frame">
+            <img
+              id="elderImage"
+              class="elder-image"
+              src="./assets/character-placeholder.svg"
+              alt="صورة العم المتكلم"
+            />
+            <div class="voice-bars" id="voiceBars" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="button button-primary" id="speakButton" type="button">
+            تكلم
+          </button>
+          <button class="button button-secondary" id="stopButton" type="button">
+            إيقاف
+          </button>
+        </div>
+
+        <section class="chat-panel">
+          <div class="chat-output">
+            <p class="chat-label">رد العم</p>
+            <div class="chat-bubble" id="chatBubble">
+              اكتب سؤالك أو اضغط المايك، وسأرد عليك من المجلس.
+            </div>
+          </div>
+
+          <div class="chat-controls">
+            <button class="round-button" id="micButton" type="button" title="تحدث">
+              🎤
+            </button>
+            <input
+              id="chatInput"
+              class="chat-input"
+              type="text"
+              placeholder="اكتب هنا... مثال: ما أخبار اليوم؟"
+              autocomplete="off"
+            />
+            <button class="button button-primary send-button" id="sendButton" type="button">
+              إرسال
+            </button>
+          </div>
+        </section>
+
+        <label class="upload-field">
+          <span>ارفع صورة العم</span>
+          <input id="imageInput" type="file" accept="image/*" />
+        </label>
+
+        <p class="status-message" id="statusMessage" aria-live="polite"></p>
+      </section>
+    </main>
+  </body>
+</html>

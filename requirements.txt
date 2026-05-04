@@ -1,0 +1,6 @@
+Flask
+requests
+feedparser
+openai
+edge-tts
+gunicorn
