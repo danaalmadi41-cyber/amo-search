@@ -3,11 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>العم المتكلم الشات</title>
-    <meta
-      name="description"
-      content="واجهة فيها صورة العم المتحركة مع مايك، وخانة شات، ورد صوتي من العم."
-    />
+    <title>عم سيرش</title>
+    <meta name="description" content="بحث ومعلومات مع العم — بالصوت والكلام" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,73 +15,136 @@
     <script defer src="./app.js"></script>
   </head>
   <body>
-    <main class="avatar-app">
-      <section class="avatar-card" id="avatarCard">
-        <p class="eyebrow">العم المتكلم</p>
-        <h1 id="welcomeTitle">أهلاً بك في المجلس</h1>
-        <p class="welcome-text" id="welcomeText">
-          تكلّم معي بالمايك أو اكتب في الشات، وأنا أرد عليك بالصوت.
-        </p>
+    <!-- Hidden file input for image upload -->
+    <input id="imageInput" type="file" accept="image/*" style="display:none" />
 
-        <div class="avatar-stage">
-          <div class="avatar-halo"></div>
-          <div class="avatar-frame">
+    <!-- ============================================================
+         HOME PAGE  (shown by default, like Google homepage)
+         ============================================================ -->
+    <div class="page" id="homePage">
+      <!-- Header -->
+      <header class="home-header">
+        <nav class="home-nav">
+          <a href="#" class="h-link">المجلس</a>
+          <a href="#" class="h-link">الأخبار</a>
+        </nav>
+        <button class="h-link-btn" id="changePicBtn" type="button">
+          📸 غيّر صورة العم
+        </button>
+      </header>
+
+      <!-- Main area: uncle + greeting + search -->
+      <main class="home-main">
+
+        <!-- Uncle image — replaces the Google logo -->
+        <div class="uncle-hero" id="uncleHero">
+          <div class="uncle-glow"></div>
+          <div class="uncle-frame">
             <img
               id="elderImage"
-              class="elder-image"
+              class="uncle-img"
               src="./assets/character-placeholder.svg"
-              alt="صورة العم المتكلم"
+              alt="العم"
             />
-            <div class="voice-bars" id="voiceBars" aria-hidden="true">
-              <span></span>
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
+          </div>
+          <!-- Voice bars shown while speaking -->
+          <div class="voice-bars" id="voiceBars" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <span></span><span></span>
           </div>
         </div>
 
-        <div class="controls">
-          <button class="button button-primary" id="speakButton" type="button">
-            تكلم
-          </button>
-          <button class="button button-secondary" id="stopButton" type="button">
-            إيقاف
-          </button>
+        <!-- Greeting: salutation + date + tagline -->
+        <div class="greeting">
+          <h1 id="greetSalutation" class="greet-h1">مرحباً</h1>
+          <p id="greetDate" class="greet-date"></p>
+          <p class="greet-tagline">كيف ممكن أخدمك؟</p>
         </div>
 
-        <section class="chat-panel">
-          <div class="chat-output">
-            <p class="chat-label">رد العم</p>
-            <div class="chat-bubble" id="chatBubble">
-              اكتب سؤالك أو اضغط المايك، وسأرد عليك من المجلس.
-            </div>
-          </div>
-
-          <div class="chat-controls">
-            <button class="round-button" id="micButton" type="button" title="تحدث">
-              🎤
+        <!-- Search bar — Google style -->
+        <div class="search-wrap">
+          <div class="sbar" id="homeSearchBar">
+            <button class="sbar-btn sbar-mic" id="micBtn" type="button" aria-label="تحدث بصوتك">
+              <svg width="20" height="20" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/>
+              </svg>
             </button>
             <input
               id="chatInput"
-              class="chat-input"
+              class="sbar-input"
               type="text"
-              placeholder="اكتب هنا... مثال: ما أخبار اليوم؟"
+              placeholder="اسأل العم أي شيء..."
               autocomplete="off"
+              dir="rtl"
             />
-            <button class="button button-primary send-button" id="sendButton" type="button">
-              إرسال
+            <button class="sbar-btn sbar-go" id="sendBtn" type="button" aria-label="بحث">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
             </button>
           </div>
-        </section>
 
-        <label class="upload-field">
-          <span>ارفع صورة العم</span>
-          <input id="imageInput" type="file" accept="image/*" />
-        </label>
+          <div class="search-btns">
+            <button class="s-btn" id="speakBtn" type="button">سؤل العم!</button>
+            <button class="s-btn s-stop" id="stopBtn" type="button">إيقاف الكلام</button>
+          </div>
+        </div>
 
-        <p class="status-message" id="statusMessage" aria-live="polite"></p>
-      </section>
-    </main>
+        <p class="status-line" id="homeStatus" aria-live="polite"></p>
+      </main>
+    </div>
+
+    <!-- ============================================================
+         RESULTS PAGE  (shown after search, like Google results page)
+         ============================================================ -->
+    <div class="page" id="resultsPage" hidden>
+      <!-- Results header: uncle thumbnail + search bar + back -->
+      <header class="res-header">
+        <button class="back-btn" id="backBtn" type="button">← رجوع</button>
+
+        <div class="res-uncle-thumb" id="resUncle">
+          <div class="res-glow"></div>
+          <img id="elderImage2" src="./assets/character-placeholder.svg" alt="العم" />
+          <div class="voice-bars2" id="voiceBars2" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div class="sbar res-sbar">
+          <button class="sbar-btn sbar-mic" id="resMicBtn" type="button" aria-label="تحدث">
+            <svg width="18" height="18" viewBox="0 0 24 24">
+              <path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/>
+            </svg>
+          </button>
+          <input
+            id="resInput"
+            class="sbar-input"
+            type="text"
+            placeholder="ابحث مجدداً..."
+            autocomplete="off"
+            dir="rtl"
+          />
+          <button class="sbar-btn sbar-go" id="resSearchBtn" type="button" aria-label="بحث">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Results body -->
+      <main class="res-main">
+        <!-- Uncle's answer card -->
+        <div class="uncle-answer-card" id="uncleAnswerCard">
+          <div class="uac-icon">💬 العم يقول:</div>
+          <p class="uac-text" id="answerText">...</p>
+          <button class="replay-btn" id="replayBtn" type="button">🔊 إعادة</button>
+        </div>
+
+        <p class="status-line res-status" id="resStatus" aria-live="polite"></p>
+        <p class="res-meta" id="resMeta"></p>
+        <div id="resultsList"></div>
+      </main>
+    </div>
   </body>
 </html>

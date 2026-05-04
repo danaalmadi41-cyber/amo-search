@@ -1,32 +1,54 @@
-const avatarCard = document.getElementById("avatarCard");
-const elderImage = document.getElementById("elderImage");
-const imageInput = document.getElementById("imageInput");
-const speakButton = document.getElementById("speakButton");
-const stopButton = document.getElementById("stopButton");
-const micButton = document.getElementById("micButton");
-const sendButton = document.getElementById("sendButton");
-const chatInput = document.getElementById("chatInput");
-const chatBubble = document.getElementById("chatBubble");
-const welcomeTitle = document.getElementById("welcomeTitle");
-const welcomeText = document.getElementById("welcomeText");
-const statusMessage = document.getElementById("statusMessage");
+/* ============================================================
+   DOM REFERENCES
+   ============================================================ */
+const homePage      = document.getElementById("homePage");
+const resultsPage   = document.getElementById("resultsPage");
 
-const fallbackGreeting = {
-  title: "صباح الخير، ماذا تريد أن أساعدك اليوم؟",
-  summary: "أنا العم أبو ناصر، موجود هنا وأتكلم معك وقت ما تريد.",
-  speak_text: "صباح الخير. ماذا تريد أن أساعدك اليوم؟"
-};
+// Home page elements
+const elderImage    = document.getElementById("elderImage");
+const greetSalutation = document.getElementById("greetSalutation");
+const greetDate     = document.getElementById("greetDate");
+const chatInput     = document.getElementById("chatInput");
+const micBtn        = document.getElementById("micBtn");
+const sendBtn       = document.getElementById("sendBtn");
+const speakBtn      = document.getElementById("speakBtn");
+const stopBtn       = document.getElementById("stopBtn");
+const homeStatus    = document.getElementById("homeStatus");
+const changePicBtn  = document.getElementById("changePicBtn");
+const imageInput    = document.getElementById("imageInput");
 
+// Results page elements
+const elderImage2   = document.getElementById("elderImage2");
+const resInput      = document.getElementById("resInput");
+const resMicBtn     = document.getElementById("resMicBtn");
+const resSearchBtn  = document.getElementById("resSearchBtn");
+const backBtn       = document.getElementById("backBtn");
+const answerText    = document.getElementById("answerText");
+const replayBtn     = document.getElementById("replayBtn");
+const resStatus     = document.getElementById("resStatus");
+const resMeta       = document.getElementById("resMeta");
+const resultsList   = document.getElementById("resultsList");
+
+/* ============================================================
+   STATE
+   ============================================================ */
 const state = {
   audio: null,
   imageUrl: null,
-  greeting: fallbackGreeting,
-  lastReply: fallbackGreeting.speak_text
+  lastReply: "",
+  customImageSrc: null,
 };
 
-function setStatus(message, isError = false) {
-  statusMessage.textContent = message;
-  statusMessage.style.color = isError ? "#a64a1f" : "#7a563d";
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function setStatus(el, msg, isError = false) {
+  el.textContent = msg;
+  el.style.color = isError ? "#c0392b" : "#5f6368";
+}
+
+function setSpeaking(on) {
+  document.body.classList.toggle("is-speaking", on);
 }
 
 function stopSpeaking() {
@@ -35,204 +57,249 @@ function stopSpeaking() {
     state.audio.currentTime = 0;
     state.audio = null;
   }
-
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
-
-  avatarCard.classList.remove("is-speaking");
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  setSpeaking(false);
 }
 
-function speakWithBrowser(text) {
-  if (!("speechSynthesis" in window)) {
-    throw new Error("هذا المتصفح لا يدعم نطق المتصفح.");
-  }
-
-  stopSpeaking();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "ar-SA";
-  utterance.rate = 0.97;
-  utterance.pitch = 0.95;
-
-  const voices = window.speechSynthesis.getVoices();
-  const arabicVoice = voices.find((voice) => voice.lang?.startsWith("ar"));
-  if (arabicVoice) {
-    utterance.voice = arabicVoice;
-  }
-
-  utterance.onstart = () => avatarCard.classList.add("is-speaking");
-  utterance.onend = () => avatarCard.classList.remove("is-speaking");
-  utterance.onerror = () => avatarCard.classList.remove("is-speaking");
-
-  window.speechSynthesis.speak(utterance);
-}
-
-async function playGreeting() {
-  const text = state.lastReply || state.greeting.speak_text || fallbackGreeting.speak_text;
-
+function formatDateArabic() {
   try {
-    stopSpeaking();
-    setStatus("جارٍ تشغيل صوت العم...");
+    return new Intl.DateTimeFormat("ar-SA", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).format(new Date());
+  } catch {
+    const d = new Date();
+    return `${d.getDate()}-${d.getMonth() + 1}-${d.getFullYear()}`;
+  }
+}
 
-    const response = await fetch("/api/speak", {
+/* ============================================================
+   SPEAK
+   ============================================================ */
+async function speak(text) {
+  if (!text) return;
+  stopSpeaking();
+  try {
+    const res = await fetch("/api/speak", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text })
+      body: JSON.stringify({ text }),
     });
+    if (!res.ok) throw new Error("server");
 
-    if (!response.ok) {
-      throw new Error("تعذر توليد الصوت من الخادم.");
-    }
-
-    const blob = await response.blob();
-    const audioUrl = URL.createObjectURL(blob);
-    const audio = new Audio(audioUrl);
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const audio = new Audio(url);
     state.audio = audio;
 
-    audio.addEventListener("play", () => avatarCard.classList.add("is-speaking"));
+    audio.addEventListener("play",  () => setSpeaking(true));
     audio.addEventListener("ended", () => {
-      avatarCard.classList.remove("is-speaking");
-      URL.revokeObjectURL(audioUrl);
+      setSpeaking(false);
+      URL.revokeObjectURL(url);
       state.audio = null;
     });
-    audio.addEventListener("error", () => {
-      avatarCard.classList.remove("is-speaking");
-      setStatus("حصل خطأ أثناء تشغيل الصوت.", true);
-    });
+    audio.addEventListener("error", () => setSpeaking(false));
 
     await audio.play();
-    setStatus("العم يتكلم الآن.");
-  } catch (error) {
-    try {
-      speakWithBrowser(text);
-      setStatus("تم تشغيل صوت المتصفح كبديل.");
-    } catch {
-      setStatus(error.message || "تعذر تشغيل الصوت.", true);
-    }
+  } catch {
+    speakFallback(text);
   }
 }
 
+function speakFallback(text) {
+  if (!("speechSynthesis" in window)) return;
+  stopSpeaking();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang  = "ar-SA";
+  u.rate  = 0.96;
+  u.pitch = 0.93;
+  const voices = window.speechSynthesis.getVoices();
+  const arVoice = voices.find(v => v.lang?.startsWith("ar"));
+  if (arVoice) u.voice = arVoice;
+  u.onstart = () => setSpeaking(true);
+  u.onend   = () => setSpeaking(false);
+  u.onerror = () => setSpeaking(false);
+  window.speechSynthesis.speak(u);
+}
+
+/* ============================================================
+   GREETING  (runs on page load)
+   ============================================================ */
 async function loadGreeting() {
   try {
-    const response = await fetch("/api/greeting");
-    if (!response.ok) {
-      throw new Error("تعذر جلب التحية.");
-    }
+    const res = await fetch("/api/greeting");
+    if (!res.ok) throw new Error();
+    const data = await res.json();
 
-    const payload = await response.json();
-    state.greeting = payload;
-    state.lastReply = payload.speak_text || fallbackGreeting.speak_text;
-    welcomeTitle.textContent = payload.title || fallbackGreeting.title;
-    welcomeText.textContent = payload.summary || fallbackGreeting.summary;
-    chatBubble.textContent = payload.summary || fallbackGreeting.summary;
-    setStatus("العم جاهز.");
+    greetSalutation.textContent = data.period_label || "أهلاً";
+    greetDate.textContent       = formatDateArabic();
+    state.lastReply             = data.speak_text || data.title || "أهلاً بك في مجلس العم";
+
+    // Auto-speak the greeting after a short delay
+    setTimeout(() => speak(state.lastReply), 900);
   } catch {
-    welcomeTitle.textContent = fallbackGreeting.title;
-    welcomeText.textContent = fallbackGreeting.summary;
-    chatBubble.textContent = fallbackGreeting.summary;
-    setStatus("تم تشغيل التحية الافتراضية.");
+    greetSalutation.textContent = new Date().getHours() < 12 ? "صباح الخير" : "مساء الخير";
+    greetDate.textContent       = formatDateArabic();
+    state.lastReply             = `${greetSalutation.textContent}. اليوم ${greetDate.textContent}. كيف ممكن أخدمك؟`;
+    setTimeout(() => speakFallback(state.lastReply), 900);
   }
 }
 
-async function sendChat(message = chatInput.value.trim()) {
-  const finalMessage = message.trim();
-  if (!finalMessage) {
-    setStatus("اكتب رسالة أو استخدم المايك أولاً.", true);
+/* ============================================================
+   NAVIGATION  (home ↔ results)
+   ============================================================ */
+function showHome() {
+  resultsPage.hidden = true;
+  homePage.hidden    = false;
+}
+
+function showResults() {
+  homePage.hidden    = true;
+  resultsPage.hidden = false;
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+async function doSearch(query) {
+  query = (query || "").trim();
+  if (!query) {
+    setStatus(homeStatus, "اكتب سؤالاً أولاً.", true);
     return;
   }
 
-  chatInput.value = finalMessage;
   stopSpeaking();
-  setStatus("العم يفكر الآن...");
-  chatBubble.textContent = "جارٍ تجهيز الرد...";
+
+  // Navigate to results page immediately
+  resInput.value = query;
+  answerText.textContent = "العم يفكر...";
+  resultsList.innerHTML  = "";
+  resMeta.textContent    = "";
+  setStatus(resStatus, "جارٍ البحث...");
+  showResults();
 
   try {
-    const response = await fetch("/api/chat", {
+    const res = await fetch("/api/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: finalMessage })
+      body: JSON.stringify({ query }),
     });
+    const data = await res.json();
 
-    const payload = await response.json();
-    if (!response.ok) {
-      throw new Error(payload.message || "تعذر تجهيز الرد.");
-    }
+    const items   = data.results || [];
+    const reply   = items[0]?.speak_text || items[0]?.summary || "لم أجد إجابة واضحة.";
+    state.lastReply = reply;
 
-    const replyText = payload.reply || "لم أستطع تجهيز الرد الآن.";
-    chatBubble.textContent = replyText;
-    state.lastReply = payload.speak_text || replyText;
-    setStatus("تم تجهيز الرد.");
-    playGreeting();
-  } catch (error) {
-    chatBubble.textContent = "تعذر تجهيز الرد الآن. جرّب مرة أخرى.";
-    setStatus(error.message || "تعذر تجهيز الرد.", true);
+    answerText.textContent = reply;
+    resMeta.textContent    = `${items.length} نتيجة`;
+    setStatus(resStatus, "");
+
+    renderResults(items);
+    speak(reply);
+  } catch (err) {
+    const fallback = "تعذر الاتصال الآن. حاول مرة أخرى.";
+    answerText.textContent = fallback;
+    setStatus(resStatus, fallback, true);
   }
 }
 
-function startListening() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    setStatus("هذا المتصفح لا يدعم الاستماع الصوتي المباشر.", true);
+/* ============================================================
+   RENDER RESULT CARDS  (Google-style)
+   ============================================================ */
+function renderResults(items) {
+  resultsList.innerHTML = "";
+  items.forEach((item, i) => {
+    if (i === 0) return; // first item is shown in the answer card
+
+    const card = document.createElement("div");
+    card.className = "result-card";
+
+    const link  = item.link  || "#";
+    const title = item.title || "نتيجة";
+    const snip  = item.summary || "";
+    const src   = item.source || "";
+
+    card.innerHTML = `
+      <div class="result-source-line">
+        <span class="result-favicon"></span>
+        <span class="result-source-name">${escHtml(src)}</span>
+      </div>
+      <a class="result-title" href="${escHtml(link)}" target="_blank" rel="noopener noreferrer">${escHtml(title)}</a>
+      <p class="result-snippet">${escHtml(snip)}</p>
+    `;
+    resultsList.appendChild(card);
+  });
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/* ============================================================
+   SPEECH RECOGNITION
+   ============================================================ */
+function startListening(inputEl, micBtnEl, onResult) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setStatus(homeStatus, "المتصفح لا يدعم الاستماع الصوتي.", true);
     return;
   }
+  const rec = new SR();
+  rec.lang             = "ar-SA";
+  rec.interimResults   = false;
+  rec.maxAlternatives  = 1;
 
-  const recognition = new SpeechRecognition();
-  recognition.lang = "ar-SA";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
+  micBtnEl.classList.add("is-listening");
+  setStatus(homeStatus, "أنا أستمع... تكلّم.");
 
-  micButton.classList.add("is-listening");
-  setStatus("أنا أستمع الآن... تكلّم.");
-
-  recognition.onresult = (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
-    if (transcript) {
-      chatInput.value = transcript;
-      sendChat(transcript);
-    }
+  rec.onresult = (e) => {
+    const t = e.results?.[0]?.[0]?.transcript?.trim() || "";
+    if (t) { inputEl.value = t; onResult(t); }
   };
-
-  recognition.onerror = () => {
-    setStatus("لم أسمعك بوضوح. حاول مرة أخرى.", true);
-  };
-
-  recognition.onend = () => {
-    micButton.classList.remove("is-listening");
-  };
-
-  recognition.start();
+  rec.onerror = () => setStatus(homeStatus, "لم أسمعك. حاول مرة أخرى.", true);
+  rec.onend   = () => micBtnEl.classList.remove("is-listening");
+  rec.start();
 }
 
+/* ============================================================
+   IMAGE UPLOAD
+   ============================================================ */
 function applyImage(file) {
-  if (state.imageUrl) {
-    URL.revokeObjectURL(state.imageUrl);
-  }
-
-  state.imageUrl = URL.createObjectURL(file);
-  elderImage.src = state.imageUrl;
-  setStatus("تم تحديث صورة العم.");
+  if (state.customImageSrc) URL.revokeObjectURL(state.customImageSrc);
+  state.customImageSrc = URL.createObjectURL(file);
+  elderImage.src  = state.customImageSrc;
+  elderImage2.src = state.customImageSrc;
+  setStatus(homeStatus, "تم تحديث صورة العم.");
 }
 
-imageInput.addEventListener("change", (event) => {
-  const file = event.target.files?.[0];
-  if (file) {
-    applyImage(file);
-  }
-});
+/* ============================================================
+   EVENT LISTENERS
+   ============================================================ */
+// Home page
+sendBtn.addEventListener("click", () => doSearch(chatInput.value));
+chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(chatInput.value); });
+micBtn.addEventListener("click", () => startListening(chatInput, micBtn, doSearch));
+speakBtn.addEventListener("click", () => speak(state.lastReply));
+stopBtn.addEventListener("click", () => { stopSpeaking(); setStatus(homeStatus, "توقف الكلام."); });
+changePicBtn.addEventListener("click", () => imageInput.click());
+imageInput.addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) applyImage(f); });
 
-speakButton.addEventListener("click", playGreeting);
-stopButton.addEventListener("click", () => {
-  stopSpeaking();
-  setStatus("تم إيقاف الكلام.");
-});
-sendButton.addEventListener("click", () => sendChat());
-micButton.addEventListener("click", startListening);
-chatInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    sendChat();
-  }
-});
+// Results page
+backBtn.addEventListener("click", showHome);
+resSearchBtn.addEventListener("click", () => doSearch(resInput.value));
+resInput.addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(resInput.value); });
+resMicBtn.addEventListener("click", () => startListening(resInput, resMicBtn, doSearch));
+replayBtn.addEventListener("click", () => speak(state.lastReply));
 
 window.addEventListener("beforeunload", stopSpeaking);
 
+/* ============================================================
+   INIT
+   ============================================================ */
 loadGreeting();
